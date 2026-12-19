@@ -68,9 +68,12 @@ Made a face? Two ways to get it on the site:
 ```
 faces/<id>/face.json      name, category, description, author
 faces/<id>/preview.png    336 x 480 screenshot
+faces/<id>/anim.webp      3 s clip played on hover (only faces that move)
 site/                     the website: plain HTML, CSS and JS, no framework
 site/viewer/              runs .face files in the browser (Lua via fengari)
-tools/build_site.py       builds dist/ for Cloudflare Pages
+worker/                   likes API (Cloudflare Worker + D1)
+tools/build_site.py       builds dist/
+tools/capture_anims.py    records the hover clips from the viewer
 ```
 
 The built `.face` files are not in git (about 1 GB for every face on every watch). They are on the
@@ -81,6 +84,7 @@ Run the site locally:
 ```bash
 pip install pillow
 python tools/build_site.py          # needs the .face files in faces/<id>/
+npx wrangler d1 execute watchfaces-likes --local --file worker/schema.sql   # once
 npx wrangler dev                    # http://localhost:8787
 ```
 

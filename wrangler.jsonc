@@ -1,7 +1,17 @@
-// Static site on Cloudflare Workers. Deploy: python tools/build_site.py && npx wrangler deploy
+// Static site + likes API on Cloudflare Workers. Deploy: python tools/build_site.py && npx wrangler deploy
+// First time only: npx wrangler d1 execute watchfaces-likes --remote --file worker/schema.sql
 {
   "name": "watchfaces",
+  "main": "worker/index.js",
   "compatibility_date": "2026-06-01",
-  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "watchfaces-likes", "database_id": "a02c1ff6-382e-4e20-9fbd-87176e9de7c2" }
+  ],
   "routes": [{ "pattern": "watchfaces.ihassn.com", "custom_domain": true }]
 }

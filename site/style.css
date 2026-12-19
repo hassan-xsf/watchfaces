@@ -151,6 +151,19 @@ kbd { border: 1px solid var(--border); background: var(--muted); border-radius: 
 .card-body p { margin: 0; font-size: 12.5px; color: var(--mfg); }
 .card .dl { position: absolute; right: 12px; bottom: 13px; width: 36px; height: 36px; }
 .card .dl:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.card-media { position: relative; }
+.anim-tag { position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px 4px 6px; border-radius: 99px; background: var(--card); border: 1px solid var(--border); font: 500 10px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mfg); pointer-events: none; transition: color .2s, border-color .2s; }
+.anim-tag svg { width: 11px; height: 11px; fill: currentColor; stroke: none; }
+.card:hover .anim-tag { color: var(--accent-ink); border-color: var(--accent); }
+.like svg { transition: transform .2s, fill .2s, color .2s; }
+.like.on svg { fill: #f43f5e; color: #f43f5e; }
+.like:active svg { transform: scale(.8); }
+.like .n { font: 500 12px var(--mono); }
+.card .like { position: absolute; right: 10px; top: 10px; width: auto; min-width: 36px; height: 32px; padding: 0 9px; display: inline-flex; gap: 5px; border-radius: 99px; }
+.card .like .n:empty { display: none; }
+.btn.like.wide { width: 100%; margin-top: 10px; }
+.btn.like.wide .n { order: 2; margin-left: auto; opacity: .75; }
+.side-item.pop span:first-child::before { content: "\2605"; color: var(--accent); margin-right: 6px; }
 .empty { text-align: center; padding: 60px 0; color: var(--mfg); }
 
 /* ------------------------------------------------ face page */

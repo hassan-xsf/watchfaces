@@ -7,7 +7,10 @@ const EMAIL = "hassandev45@gmail.com";
 const mail = (subject, body = "") => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
 let C; // catalog
-const S = { cat: "All", q: "", sort: "featured", dev: localStorage.getItem("wf-device") || "band10pro" };
+const S = { cat: "All", q: "", sort: "featured", dev: localStorage.getItem("wf-device") || "band10pro",
+  likes: { counts: {}, mine: new Set() } };
+const CATS = () => ["Popular", "All", ...C.categories];
+const inCat = (f, c) => c === "All" || (c === "Popular" ? C.popular.includes(f.id) : f.category === c);
 const devOf = id => C.devices.find(d => d.id === id) || C.devices[0];
 const faceOf = id => C.faces.find(f => f.id === id);
 const fileOf = (f, d) => `/faces/${f.id}/${f.id}_${d.id}.face`;
@@ -18,6 +21,7 @@ const icon = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7Z"/></svg>',
   img: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>',
   mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
 };
 
@@ -29,7 +33,7 @@ function device(f, d, { strap = false, live = false, eager = false } = {}) {
     `--iw:${((336 * d.s) / d.w) * 100}%;--ih:${((480 * d.s) / d.h) * 100}%`;
   const inner = live
     ? `<iframe src="/viewer/?embed=1&src=${encodeURIComponent(fileOf(f, d))}" title="${esc(f.name)} running live on ${esc(d.name)}"></iframe>`
-    : `<img src="/faces/${f.id}/preview.webp" alt="${esc(f.name)} watch face on ${esc(d.name)}" width="336" height="480" ${eager ? "" : 'loading="lazy"'} decoding="async">`;
+    : `<img src="/faces/${f.id}/preview.webp"${f.anim ? ` data-anim="/faces/${f.id}/anim.webp"` : ""} alt="${esc(f.name)} watch face on ${esc(d.name)}" width="336" height="480" ${eager ? "" : 'loading="lazy"'} decoding="async">`;
   return `<div class="device${round ? " round" : ""}${strap ? " strap" : ""}" style="${style}"><div class="screen">${inner}</div></div>`;
 }
 
@@ -81,7 +85,7 @@ function home() {
           </label>
           <label class="field sel"><span class="sr">Sort</span>
             <select id="sort" aria-label="Sort faces">
-              <option value="featured">Featured</option><option value="az">Name A to Z</option><option value="za">Name Z to A</option>
+              <option value="featured">Featured</option><option value="likes">Most liked</option><option value="az">Name A to Z</option><option value="za">Name Z to A</option>
             </select>
           </label>
         </div>
@@ -104,16 +108,17 @@ function matches(f, q) {
 
 function bindBrowse() {
   const d = devOf(S.dev);
-  const counts = Object.fromEntries(C.categories.map(c => [c, C.faces.filter(f => f.category === c).length]));
-  $("#cats").innerHTML = ["All", ...C.categories].map(c =>
-    `<button type="button" class="side-item${S.cat === c ? " on" : ""}" data-cat="${esc(c)}" aria-pressed="${S.cat === c}">
-      <span>${esc(c)}</span><span class="num">${c === "All" ? C.faces.length : counts[c]}</span></button>`).join("");
+  $("#cats").innerHTML = CATS().map(c =>
+    `<button type="button" class="side-item${S.cat === c ? " on" : ""}${c === "Popular" ? " pop" : ""}" data-cat="${esc(c)}" aria-pressed="${S.cat === c}">
+      <span>${esc(c)}</span><span class="num">${C.faces.filter(f => inCat(f, c)).length}</span></button>`).join("");
   $("#devs").innerHTML = C.devices.map(x =>
     `<button type="button" class="side-item${x.id === d.id ? " on" : ""}" data-dev="${x.id}" aria-pressed="${x.id === d.id}">
       <span>${esc(x.name)}</span>${x.tested ? '<span class="pill">Tested</span>' : ""}</button>`).join("");
   $("#sort").value = S.sort;
-  const list = C.faces.filter(f => (S.cat === "All" || f.category === S.cat) && matches(f, S.q));
-  if (S.sort !== "featured") list.sort((a, b) => a.name.localeCompare(b.name) * (S.sort === "az" ? 1 : -1));
+  const list = C.faces.filter(f => inCat(f, S.cat) && matches(f, S.q));
+  if (S.sort === "likes") list.sort((a, b) => likesOf(b) - likesOf(a));
+  else if (S.sort !== "featured") list.sort((a, b) => a.name.localeCompare(b.name) * (S.sort === "az" ? 1 : -1));
+  else if (S.cat === "Popular") list.sort((a, b) => C.popular.indexOf(a.id) - C.popular.indexOf(b.id));
   $("#count").textContent = `${list.length} ${list.length === 1 ? "face" : "faces"} for ${d.name}`;
   $("#grid").innerHTML = list.map(f => card(f, d)).join("");
   $("#empty").hidden = list.length > 0;
@@ -123,11 +128,40 @@ function card(f, d) {
   const b = f.files[d.id];
   return `<article class="card">
     <a class="card-link" href="/face/${f.id}" data-link>
-      <div class="card-media">${device(f, d)}</div>
+      <div class="card-media">${device(f, d)}${f.anim ? `<span class="anim-tag">${icon.play} Animated</span>` : ""}</div>
       <div class="card-body"><h3>${esc(f.name)}</h3><p>${esc(f.category)}</p></div>
     </a>
+    ${likeBtn(f, "icon-btn like")}
     ${b ? `<a class="icon-btn dl" href="${fileOf(f, d)}" download data-face="${f.id}" aria-label="Download ${esc(f.name)} for ${esc(d.name)}, ${size(b)}" title="Download for ${esc(d.name)} (${size(b)})">${icon.dl}</a>` : ""}
   </article>`;
+}
+
+// ---------------------------------------------------------------- likes (worker/index.js keeps them in D1)
+const likesOf = f => S.likes.counts[f.id] || 0;
+function likeBtn(f, cls) {
+  const on = S.likes.mine.has(f.id), n = likesOf(f);
+  return `<button type="button" class="${cls}${on ? " on" : ""}" data-like="${f.id}" aria-pressed="${on}"
+    aria-label="${on ? "Unlike" : "Like"} ${esc(f.name)}, ${n} ${n === 1 ? "like" : "likes"}">${icon.heart}<span class="n">${n || ""}</span>${cls.includes("wide") ? `<span>${on ? "Liked" : "Like this face"}</span>` : ""}</button>`;
+}
+function paintLikes(id) {
+  $$(`[data-like${id ? `="${id}"` : ""}]`).forEach(b => {
+    const f = faceOf(b.dataset.like), tmp = document.createElement("div");
+    tmp.innerHTML = likeBtn(f, b.className.replace(/\s*\bon\b/, ""));
+    b.replaceWith(tmp.firstElementChild);
+  });
+}
+async function toggleLike(id) {
+  const on = !S.likes.mine.has(id), was = S.likes.counts[id] || 0;
+  S.likes.mine[on ? "add" : "delete"](id); S.likes.counts[id] = Math.max(0, was + (on ? 1 : -1)); paintLikes(id);
+  try {
+    const r = await fetch("/api/likes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, liked: on }) });
+    if (!r.ok) throw 0;
+    S.likes.counts[id] = (await r.json()).n;
+  } catch {
+    S.likes.mine[on ? "delete" : "add"](id); S.likes.counts[id] = was;
+    toast("Couldn't save that like. Try again in a moment.");
+  }
+  paintLikes(id);
 }
 
 function facePage(f) {
@@ -156,6 +190,7 @@ function facePage(f) {
         <h1>${esc(f.name)}</h1>
         <p class="lead">${esc(f.description)}</p>
         <div id="dlBox"></div>
+        ${likeBtn(f, "btn like wide")}
         <div class="box steps">
           <h2 class="label">Install in three steps</h2>
           <ol>
@@ -304,7 +339,7 @@ function render() {
   let title = "Watchfaces · Free watch faces for Xiaomi bands and watches";
   const m = path.match(/^\/face\/([\w-]+)$/);
   if (path === "/") {
-    S.cat = C.categories.includes(params.get("c")) ? params.get("c") : "All";
+    S.cat = CATS().includes(params.get("c")) ? params.get("c") : "All";
     S.q = params.get("q") || "";
     main.innerHTML = home();
     bindBrowse();
@@ -347,6 +382,8 @@ document.addEventListener("click", e => {
   if (a && a.matches("[data-link]") && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
     e.preventDefault(); return go(a.href);
   }
+  const lk = e.target.closest("[data-like]");
+  if (lk) return toggleLike(lk.dataset.like);
   const cat = e.target.closest("[data-cat]"), dv = e.target.closest(".devs [data-dev]");
   if (cat) { S.cat = cat.dataset.cat; syncQuery(); bindBrowse(); }
   if (dv) { setDev(dv.dataset.dev); bindBrowse(); }
@@ -359,6 +396,14 @@ document.addEventListener("change", e => {
   if (e.target.id === "sort") { S.sort = e.target.value; bindBrowse(); }
 });
 addEventListener("popstate", render);
+
+// hover a card (or a hero watch) to play its recorded clip
+const clipOf = e => {
+  const el = e.target.closest?.(".card, .show");
+  return el && !el.contains(e.relatedTarget) && el.querySelector(`img[data-anim]`);
+};
+document.addEventListener("pointerover", e => { const i = clipOf(e); if (i && e.pointerType === "mouse" && !matchMedia("(prefers-reduced-motion: reduce)").matches) i.src = i.dataset.anim; });
+document.addEventListener("pointerout", e => { const i = clipOf(e); if (i) i.src = i.src.replace(/anim\.webp$/, "preview.webp"); });
 
 // ---------------------------------------------------------------- theme, toast, search dialog
 function syncThemeBtn() {
@@ -407,4 +452,8 @@ fetch("/catalog.json").then(r => r.json()).then(c => {
   C = c;
   input.placeholder = `Search ${C.faces.length} faces...`;
   render();
+  fetch("/api/likes").then(r => r.ok ? r.json() : Promise.reject()).then(l => {
+    S.likes = { counts: l.counts, mine: new Set(l.mine) };
+    if (S.sort === "likes" && $("#grid")) bindBrowse(); else paintLikes();
+  }).catch(() => {});
 }).catch(() => { $("#main").innerHTML = `<div class="wrap doc"><h1>Couldn't load the faces</h1><p class="lead">Refresh the page, or email <a href="mailto:${EMAIL}">${EMAIL}</a>.</p></div>`; });

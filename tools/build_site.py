@@ -1,6 +1,7 @@
 # Builds the static site into dist/ (deploy with: npx wrangler deploy, see wrangler.jsonc)
 #   site/*                     -> dist/
 #   faces/<id>/preview.png     -> dist/faces/<id>/preview.webp
+#   faces/<id>/anim.webp       -> dist/faces/<id>/ (hover clip, from tools/capture_anims.py)
 #   faces/<id>/*.face          -> dist/faces/<id>/
 #   catalog of every face      -> dist/catalog.json
 # Optional: --zips writes one zip per device into zips/ for the GitHub release.
@@ -15,6 +16,9 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 REPO = "https://github.com/hassan-xsf/watchfaces"
+# shown first under "Popular", in this order
+POPULAR = ["flappy-bird", "tic-tac-toe", "calculator", "expenses", "aurora", "bonsai",
+           "nixie", "split-flap", "koi", "wanted", "lighthouse", "stained-glass"]
 CATEGORIES = ["Scenic", "Retro", "Modern", "Analog", "Fitness", "Gaming", "Apps & Games"]
 # id, name, screen w, h, corner radius, scale the 336x480 design is drawn at, tested on a real device
 DEVICES = [
@@ -44,6 +48,9 @@ def main():
         im = Image.open(d / "preview.png").convert("RGB")
         assert im.size == (336, 480), f"{d.name}: preview.png must be 336x480"
         im.save(out / "preview.webp", quality=88, method=6)
+        anim = (d / "anim.webp").exists()
+        if anim:
+            shutil.copy2(d / "anim.webp", out / "anim.webp")
         files = {}
         for dev, *_ in DEVICES:
             f = d / f"{d.name}_{dev}.face"
@@ -51,11 +58,12 @@ def main():
                 shutil.copy2(f, out / f.name)
                 files[dev] = f.stat().st_size
         assert files, f"{d.name}: no .face files"
-        faces.append({"id": d.name, **meta, "files": files})
+        faces.append({"id": d.name, **meta, "anim": anim, "files": files})
     faces.sort(key=lambda f: (f.get("order", 999), f["name"]))
     catalog = {
         "repo": REPO,
         "categories": CATEGORIES,
+        "popular": [i for i in POPULAR if any(f["id"] == i for f in faces)],
         "devices": [dict(zip(("id", "name", "w", "h", "r", "s", "tested"), x)) for x in DEVICES],
         "faces": faces,
     }

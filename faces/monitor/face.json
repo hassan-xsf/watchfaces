@@ -1,0 +1,8 @@
+{
+  "name": "Monitor",
+  "category": "Fitness",
+  "description": "Heart and SpO2 traces like a patient monitor, plus stress and steps.",
+  "author": "Hassan Shakil",
+  "author_url": "https://ihassn.com",
+  "order": 68
+}

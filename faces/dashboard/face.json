@@ -1,0 +1,8 @@
+{
+  "name": "Dashboard",
+  "category": "Retro",
+  "description": "A flip clock and step odometer between two car gauges.",
+  "author": "Hassan Shakil",
+  "author_url": "https://ihassn.com",
+  "order": 45
+}

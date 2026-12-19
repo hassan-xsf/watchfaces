@@ -1,0 +1,8 @@
+{
+  "name": "Candle",
+  "category": "Scenic",
+  "description": "A single candle in a dark room. Its height is your battery level.",
+  "author": "Hassan Shakil",
+  "author_url": "https://ihassn.com",
+  "order": 14
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Split-flap",
+  "category": "Retro",
+  "description": "An airport departures board that flips its cards every minute.",
+  "author": "Hassan Shakil",
+  "author_url": "https://ihassn.com",
+  "order": 3
+}

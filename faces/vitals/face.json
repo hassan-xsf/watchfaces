@@ -1,0 +1,8 @@
+{
+  "name": "Vitals",
+  "category": "Fitness",
+  "description": "A bedside monitor: ECG and pleth traces, heart rate, SpO2 and stress.",
+  "author": "Hassan Shakil",
+  "author_url": "https://ihassn.com",
+  "order": 71
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Activity",
+  "category": "Fitness",
+  "description": "Activity rings for steps, calories and stand, with heart rate in the middle.",
+  "author": "Hassan Shakil",
+  "author_url": "https://ihassn.com",
+  "order": 10
+}

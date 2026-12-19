@@ -1,0 +1,8 @@
+{
+  "name": "Killstreak",
+  "category": "Gaming",
+  "description": "A military shooter HUD with radar and an armor bar.",
+  "author": "Hassan Shakil",
+  "author_url": "https://ihassn.com",
+  "order": 95
+}

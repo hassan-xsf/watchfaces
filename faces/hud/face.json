@@ -1,0 +1,8 @@
+{
+  "name": "HUD",
+  "category": "Retro",
+  "description": "A fighter-jet head-up display in green phosphor.",
+  "author": "Hassan Shakil",
+  "author_url": "https://ihassn.com",
+  "order": 40
+}

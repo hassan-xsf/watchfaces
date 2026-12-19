@@ -1,0 +1,8 @@
+{
+  "name": "Scope",
+  "category": "Retro",
+  "description": "An oscilloscope tracing your pulse, with battery and step-goal knobs.",
+  "author": "Hassan Shakil",
+  "author_url": "https://ihassn.com",
+  "order": 35
+}

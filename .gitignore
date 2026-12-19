@@ -1,0 +1,9 @@
+# built faces: published on the site and as release zips, not kept in git (about 1 GB)
+faces/**/*.face
+faces/**/.tmp_*
+dist/
+zips/
+build.log
+.wrangler/
+node_modules/
+__pycache__/

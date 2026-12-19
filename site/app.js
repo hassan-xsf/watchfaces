@@ -7,7 +7,7 @@ const EMAIL = "hassandev45@gmail.com";
 const mail = (subject, body = "") => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
 let C; // catalog
-const S = { cat: "All", q: "", sort: "featured", dev: localStorage.getItem("wf-device") || "band10pro",
+const S = { cat: "All", q: "", sort: "likes", dev: localStorage.getItem("wf-device") || "band10pro",
   likes: { counts: {}, mine: new Set() } };
 const CATS = () => ["Popular", "All", ...C.categories];
 const inCat = (f, c) => c === "All" || (c === "Popular" ? C.popular.includes(f.id) : f.category === c);
@@ -45,13 +45,21 @@ function home() {
   <section class="hero wrap" data-enter>
     <div class="hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow">Free &middot; Open source &middot; ${C.devices.length} watches</p>
-        <h1>Watch faces for your Xiaomi band.</h1>
-        <p class="lead">${n} hand-made faces for Mi Band, Redmi Watch and Xiaomi Watch. Preview each one on your own watch, download it, install it with Gadgetbridge. No account, no ads, no cost.</p>
+        <a class="announce" href="#browse" data-link><span class="dot" aria-hidden="true"></span><span class="free">Free and open source</span><span class="sep" aria-hidden="true"></span>See the most liked ${icon.arrow}</a>
+        <h1>Watch faces for your <span class="hl">Xiaomi band</span>.</h1>
+        <p class="lead">${n} hand-made faces, from painted scenes to playable games. Preview each one on your watch, download it and install it with Gadgetbridge.</p>
+        <button type="button" class="hero-search" data-search>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>Search ${n} faces, try "retro" or "flappy"</span><kbd>Ctrl K</kbd>
+        </button>
         <div class="actions">
           <a class="btn primary" href="#browse" data-link>Browse ${n} faces ${icon.arrow}</a>
           <a class="btn" href="${C.repo}" target="_blank" rel="noopener">View on GitHub</a>
         </div>
+        <ul class="works" aria-label="Works with">
+          <li>${icon.check} Mi Band 8, 9, 10 Pro</li><li>${icon.check} Mi Band 9, 10</li>
+          <li>${icon.check} Redmi Watch 4, 6</li><li>${icon.check} Xiaomi Watch S3, S4</li>
+        </ul>
       </div>
       <div class="hero-show" aria-label="Three faces on three watches">
         ${show[2] ? `<a class="show s1" href="/face/${show[2].id}" data-link aria-label="${esc(show[2].name)}">${device(show[2], d1, { strap: true, eager: true })}</a>` : ""}
@@ -85,7 +93,7 @@ function home() {
           </label>
           <label class="field sel"><span class="sr">Sort</span>
             <select id="sort" aria-label="Sort faces">
-              <option value="featured">Featured</option><option value="likes">Most liked</option><option value="az">Name A to Z</option><option value="za">Name Z to A</option>
+              <option value="likes">Most liked</option><option value="featured">Featured</option><option value="az">Name A to Z</option><option value="za">Name Z to A</option>
             </select>
           </label>
         </div>
@@ -128,7 +136,7 @@ function card(f, d) {
   const b = f.files[d.id];
   return `<article class="card">
     <a class="card-link" href="/face/${f.id}" data-link>
-      <div class="card-media">${device(f, d)}${f.anim ? `<span class="anim-tag">${icon.play} Animated</span>` : ""}</div>
+      <div class="card-media">${device(f, d)}</div>
       <div class="card-body"><h3>${esc(f.name)}</h3><p>${esc(f.category)}</p></div>
     </a>
     ${likeBtn(f, "icon-btn like")}
@@ -150,16 +158,20 @@ function paintLikes(id) {
     b.replaceWith(tmp.firstElementChild);
   });
 }
+// a random id per browser; the worker allows one like per face per device and per network
+const DEVICE = localStorage.getItem("wf-id") || (localStorage.setItem("wf-id", crypto.randomUUID()), localStorage.getItem("wf-id"));
 async function toggleLike(id) {
   const on = !S.likes.mine.has(id), was = S.likes.counts[id] || 0;
   S.likes.mine[on ? "add" : "delete"](id); S.likes.counts[id] = Math.max(0, was + (on ? 1 : -1)); paintLikes(id);
   try {
-    const r = await fetch("/api/likes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, liked: on }) });
-    if (!r.ok) throw 0;
-    S.likes.counts[id] = (await r.json()).n;
-  } catch {
+    const r = await fetch("/api/likes", { method: "POST", headers: { "content-type": "application/json", "x-device": DEVICE }, body: JSON.stringify({ id, liked: on }) });
+    if (!r.ok) throw r.status;
+    const j = await r.json();
+    S.likes.counts[id] = j.n;
+    S.likes.mine[j.liked ? "add" : "delete"](id);
+  } catch (status) {
     S.likes.mine[on ? "delete" : "add"](id); S.likes.counts[id] = was;
-    toast("Couldn't save that like. Try again in a moment.");
+    toast(status === 429 ? "That's a lot of likes. Wait a minute and try again." : "Couldn't save that like. Try again in a moment.");
   }
   paintLikes(id);
 }
@@ -382,6 +394,7 @@ document.addEventListener("click", e => {
   if (a && a.matches("[data-link]") && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
     e.preventDefault(); return go(a.href);
   }
+  if (e.target.closest("[data-search]")) return openSearch();
   const lk = e.target.closest("[data-like]");
   if (lk) return toggleLike(lk.dataset.like);
   const cat = e.target.closest("[data-cat]"), dv = e.target.closest(".devs [data-dev]");
@@ -452,7 +465,7 @@ fetch("/catalog.json").then(r => r.json()).then(c => {
   C = c;
   input.placeholder = `Search ${C.faces.length} faces...`;
   render();
-  fetch("/api/likes").then(r => r.ok ? r.json() : Promise.reject()).then(l => {
+  fetch("/api/likes", { headers: { "x-device": DEVICE } }).then(r => r.ok ? r.json() : Promise.reject()).then(l => {
     S.likes = { counts: l.counts, mine: new Set(l.mine) };
     if (S.sort === "likes" && $("#grid")) bindBrowse(); else paintLikes();
   }).catch(() => {});

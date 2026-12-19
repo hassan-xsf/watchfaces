@@ -13,5 +13,8 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "watchfaces-likes", "database_id": "a02c1ff6-382e-4e20-9fbd-87176e9de7c2" }
   ],
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+  ],
   "routes": [{ "pattern": "watchfaces.ihassn.com", "custom_domain": true }]
 }

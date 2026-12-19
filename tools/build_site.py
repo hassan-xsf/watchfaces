@@ -5,7 +5,8 @@
 #   faces/<id>/*.face          -> dist/faces/<id>/
 #   catalog of every face      -> dist/catalog.json
 # Optional: --zips writes one zip per device into zips/ for the GitHub release.
-# Usage: python tools/build_site.py [--zips]
+#   static HTML, sitemap, robots, llms.txt -> tools/prerender.py (run at the end)
+# Usage: python tools/build_site.py [--zips] [--no-prerender]
 import json
 import shutil
 import sys
@@ -19,6 +20,23 @@ REPO = "https://github.com/hassan-xsf/watchfaces"
 # shown first under "Popular", in this order
 POPULAR = ["flappy-bird", "tic-tac-toe", "calculator", "expenses", "aurora", "bonsai",
            "nixie", "split-flap", "koi", "wanted", "lighthouse", "stained-glass"]
+# home page questions, also written as FAQPage JSON-LD by tools/prerender.py
+FAQ = [
+    ("Are these Xiaomi watch faces free?",
+     "Yes. Every face here is free to download, with no sign-up and no ads. The source is on GitHub under the MIT licence."),
+    ("Which Xiaomi watches and bands are supported?",
+     "Mi Band 10 Pro, Mi Band 9 Pro, Mi Band 8 Pro, Mi Band 10, Mi Band 9, Redmi Watch 4, Redmi Watch 6, Xiaomi Watch S3 and Xiaomi Watch S4. Each face is built separately for each watch's screen."),
+    ("How do I install a custom watch face on a Mi Band or Xiaomi watch?",
+     "Download the .face file for your watch, open it with Gadgetbridge on your Android phone and tap Install. Then long-press the watch's home screen and pick the new face. The install guide covers the one-time pairing."),
+    ("Can I install these faces with Mi Fitness?",
+     "No. Mi Fitness only installs faces from its own store. You pair with Mi Fitness once to get the watch's auth key, then install faces with Gadgetbridge, a free, open-source Android app."),
+    ("Do they work with an iPhone?",
+     "The watch faces work on the watch itself, but installing them needs an Android phone, because Gadgetbridge is Android-only. You can still preview every face in your browser."),
+    ("Can I try a watch face before installing it?",
+     "Yes. Every face page has a Live tab that runs the real face file in your browser, so you can tap through it before you download."),
+    ("Are the games playable on the watch?",
+     "Yes. Flappy Bird and Tic Tac Toe play on the watch, and Calculator and Expenses work there as tools. They install like any other face; long-press empty space to leave one."),
+]
 CATEGORIES = ["Scenic", "Retro", "Modern", "Analog", "Fitness", "Gaming", "Apps & Games"]
 # id, name, screen w, h, corner radius, scale the 336x480 design is drawn at, tested on a real device
 DEVICES = [
@@ -36,7 +54,9 @@ DEVICES = [
 
 def main():
     shutil.rmtree(DIST, ignore_errors=True)
-    shutil.copytree(ROOT / "site", DIST)
+    # a folder something still holds open (wrangler dev, a terminal) survives rmtree: refuse to mix old files in
+    assert not DIST.exists() or not any(DIST.iterdir()), "dist/ is locked: stop wrangler dev (workerd.exe) and retry"
+    shutil.copytree(ROOT / "site", DIST, dirs_exist_ok=True)
     faces = []
     for d in sorted((ROOT / "faces").iterdir()):
         if not (d / "face.json").exists():
@@ -63,12 +83,16 @@ def main():
     catalog = {
         "repo": REPO,
         "categories": CATEGORIES,
+        "faq": [{"q": q, "a": a} for q, a in FAQ],
         "popular": [i for i in POPULAR if any(f["id"] == i for f in faces)],
         "devices": [dict(zip(("id", "name", "w", "h", "r", "s", "tested"), x)) for x in DEVICES],
         "faces": faces,
     }
     (DIST / "catalog.json").write_text(json.dumps(catalog, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     print(f"dist/: {len(faces)} faces, {sum(len(f['files']) for f in faces)} .face files")
+    if "--no-prerender" not in sys.argv:
+        import prerender  # static HTML per page, sitemap, robots.txt, llms.txt (needs Playwright)
+        prerender.main(DIST)
 
     if "--zips" in sys.argv:
         zdir = ROOT / "zips"

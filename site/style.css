@@ -219,6 +219,16 @@ kbd { border: 1px solid var(--border); background: var(--muted); border-radius: 
 .help { margin: 0; font-size: 14px; color: var(--mfg); }
 .help svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
 .more { margin-top: 80px; }
+
+/* ------------------------------------------------ questions (also FAQPage JSON-LD) */
+.faq { padding: 48px 0 96px; }
+.faq-grid { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border); border-radius: var(--r); background: var(--card); overflow: hidden; }
+.faq-item { padding: 22px 26px; border-bottom: 1px solid var(--border); }
+.faq-item:nth-child(odd) { border-right: 1px solid var(--border); }
+.faq-item:last-child, .faq-item:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+.faq-item:last-child:nth-child(odd) { grid-column: 1 / -1; border-right: 0; }
+.faq-item h3 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 8px; }
+.faq-item p { margin: 0; color: var(--fg2); font-size: 14.5px; line-height: 1.6; }
 .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border); }
 
 /* ------------------------------------------------ docs (install, submit) */
@@ -271,6 +281,7 @@ pre code { background: none; border: 0; padding: 0; font-size: 12.5px; }
   .grid.four { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 860px) {
+  .faq-grid { grid-template-columns: 1fr; } .faq-item:nth-child(odd) { border-right: 0; } .faq-item:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid var(--border); }
   .nav { display: none; }
   .search-btn { width: auto; } .search-btn span, .search-btn kbd { display: none; }
   .hero-grid { grid-template-columns: minmax(0, 1fr); }

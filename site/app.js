@@ -8,7 +8,8 @@ const mail = (subject, body = "") => `mailto:${EMAIL}?subject=${encodeURICompone
 
 let C; // catalog
 const S = { cat: "All", q: "", sort: "likes", dev: localStorage.getItem("wf-device") || "band10pro",
-  likes: { counts: {}, mine: new Set() } };
+  likes: { counts: {}, mine: new Set() }, dl: {} };
+const TITLE = "Free Xiaomi Watch Faces for Mi Band, Redmi Watch & Watch S4";
 const CATS = () => ["Popular", "All", ...C.categories];
 const inCat = (f, c) => c === "All" || (c === "Popular" ? C.popular.includes(f.id) : f.category === c);
 const devOf = id => C.devices.find(d => d.id === id) || C.devices[0];
@@ -46,8 +47,8 @@ function home() {
     <div class="hero-grid">
       <div class="hero-copy">
         <a class="announce" href="#browse" data-link><span class="dot" aria-hidden="true"></span><span class="free">Free and open source</span><span class="sep" aria-hidden="true"></span>See the most liked ${icon.arrow}</a>
-        <h1>Watch faces for your <span class="hl">Xiaomi band</span>.</h1>
-        <p class="lead">${n} hand-made faces, from painted scenes to playable games. Preview each one on your watch, download it and install it with Gadgetbridge.</p>
+        <h1>Free <span class="hl">Xiaomi</span> watch faces for your band.</h1>
+        <p class="lead">${n} hand-made faces for Mi Band, Redmi Watch and Xiaomi Watch, from painted scenes to playable games. Preview each one on your watch, download it and install it with Gadgetbridge.</p>
         <button type="button" class="hero-search" data-search>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <span>Search ${n} faces, try "retro" or "flappy"</span><kbd>Ctrl K</kbd>
@@ -70,8 +71,8 @@ function home() {
     <div class="stats">
       <div><b>${n}</b><span>watch faces</span></div>
       <div><b>${C.devices.length}</b><span>bands and watches</span></div>
-      <div><b>$0</b><span>free, no sign-up</span></div>
-      <div><b>MIT</b><span>open source</span></div>
+      <div><b data-total="dl">${fmt(total(S.dl))}</b><span>downloads</span></div>
+      <div><b data-total="likes">${fmt(total(S.likes.counts))}</b><span>likes</span></div>
     </div>
   </section>
 
@@ -93,7 +94,7 @@ function home() {
           </label>
           <label class="field sel"><span class="sr">Sort</span>
             <select id="sort" aria-label="Sort faces">
-              <option value="likes">Most liked</option><option value="featured">Featured</option><option value="az">Name A to Z</option><option value="za">Name Z to A</option>
+              <option value="likes">Most liked</option><option value="dl">Most downloaded</option><option value="featured">Featured</option><option value="az">Name A to Z</option><option value="za">Name Z to A</option>
             </select>
           </label>
         </div>
@@ -104,6 +105,13 @@ function home() {
           <button class="btn" type="button" id="clear">Clear filters</button>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="faq" class="wrap faq">
+    <div class="sec-head"><span class="sec-num">02</span><h2 class="label">Questions</h2><span class="dash"></span></div>
+    <div class="faq-grid">
+      ${C.faq.map(x => `<div class="faq-item"><h3>${esc(x.q)}</h3><p>${esc(x.a)}</p></div>`).join("")}
     </div>
   </section>`;
 }
@@ -125,6 +133,7 @@ function bindBrowse() {
   $("#sort").value = S.sort;
   const list = C.faces.filter(f => inCat(f, S.cat) && matches(f, S.q));
   if (S.sort === "likes") list.sort((a, b) => likesOf(b) - likesOf(a));
+  else if (S.sort === "dl") list.sort((a, b) => dlsOf(b) - dlsOf(a));
   else if (S.sort !== "featured") list.sort((a, b) => a.name.localeCompare(b.name) * (S.sort === "az" ? 1 : -1));
   else if (S.cat === "Popular") list.sort((a, b) => C.popular.indexOf(a.id) - C.popular.indexOf(b.id));
   $("#count").textContent = `${list.length} ${list.length === 1 ? "face" : "faces"} for ${d.name}`;
@@ -137,15 +146,28 @@ function card(f, d) {
   return `<article class="card">
     <a class="card-link" href="/face/${f.id}" data-link>
       <div class="card-media">${device(f, d)}</div>
-      <div class="card-body"><h3>${esc(f.name)}</h3><p>${esc(f.category)}</p></div>
+      <div class="card-body"><h3>${esc(f.name)}</h3><p>${esc(f.category)}<span data-dls="${f.id}">${dlText(f)}</span></p></div>
     </a>
     ${likeBtn(f, "icon-btn like")}
     ${b ? `<a class="icon-btn dl" href="${fileOf(f, d)}" download data-face="${f.id}" aria-label="Download ${esc(f.name)} for ${esc(d.name)}, ${size(b)}" title="Download for ${esc(d.name)} (${size(b)})">${icon.dl}</a>` : ""}
   </article>`;
 }
 
-// ---------------------------------------------------------------- likes (worker/index.js keeps them in D1)
+// ---------------------------------------------------------------- likes and downloads (worker/index.js keeps them in D1)
 const likesOf = f => S.likes.counts[f.id] || 0;
+const dlsOf = f => S.dl[f.id] || 0;
+const total = o => Object.values(o).reduce((a, b) => a + b, 0);
+const fmt = n => n.toLocaleString("en");
+const dlWord = n => `${fmt(n)} ${n === 1 ? "download" : "downloads"}`;
+const dlText = f => dlsOf(f) ? ` · ${dlWord(dlsOf(f))}` : "";
+function paintCounts() {
+  $$("[data-dls]").forEach(el => { const n = dlsOf(faceOf(el.dataset.dls)); el.textContent = el.closest("dd") ? (n ? dlWord(n) : "Be the first") : n ? ` · ${dlWord(n)}` : ""; });
+  $$("[data-total]").forEach(el => { el.textContent = fmt(total(el.dataset.total === "dl" ? S.dl : S.likes.counts)); });
+}
+function countDownload(id) {
+  fetch("/api/downloads", { method: "POST", keepalive: true, headers: { "content-type": "application/json", "x-device": DEVICE }, body: JSON.stringify({ id }) })
+    .then(r => r.ok ? r.json() : Promise.reject()).then(j => { S.dl[id] = j.n; paintCounts(); }).catch(() => {});
+}
 function likeBtn(f, cls) {
   const on = S.likes.mine.has(f.id), n = likesOf(f);
   return `<button type="button" class="${cls}${on ? " on" : ""}" data-like="${f.id}" aria-pressed="${on}"
@@ -173,7 +195,7 @@ async function toggleLike(id) {
     S.likes.mine[on ? "delete" : "add"](id); S.likes.counts[id] = was;
     toast(status === 429 ? "That's a lot of likes. Wait a minute and try again." : "Couldn't save that like. Try again in a moment.");
   }
-  paintLikes(id);
+  paintLikes(id); paintCounts();
 }
 
 function facePage(f) {
@@ -245,6 +267,7 @@ function bindFace(f) {
     $("#specs").innerHTML = [
       ["Watch", d.name], ["Screen", `${d.w} x ${d.h}${d.w === d.h ? ", round" : ""}`],
       ["File", b ? `${f.id}_${d.id}.face` : "-"], ["Size", b ? size(b) : "-"],
+      ["Downloads", `<span data-dls="${f.id}">${dlsOf(f) ? dlWord(dlsOf(f)) : "Be the first"}</span>`],
       ["Made by", f.author_url ? `<a href="${esc(f.author_url)}" target="_blank" rel="noopener">${esc(f.author)}</a>` : esc(f.author || "Community")],
       ["Try it", `<a href="/viewer/?src=${encodeURIComponent(fileOf(f, d))}" target="_blank" rel="noopener">Open in the face viewer</a>`],
     ].map(([k, v]) => `<dt>${k}</dt><dd>${k === "Watch" || k === "File" ? esc(v) : v}</dd>`).join("");
@@ -264,7 +287,7 @@ function bindFace(f) {
 const installPage = () => `
   <div class="wrap doc" data-enter>
     <p class="eyebrow">Guide</p>
-    <h1>Install a watch face</h1>
+    <h1>Install a watch face on a Mi Band or Xiaomi watch</h1>
     <p class="lead">Watch faces go on your watch with <a href="https://gadgetbridge.org/" target="_blank" rel="noopener">Gadgetbridge</a>, a free, open-source Android app. Pairing takes about ten minutes the first time; after that each face takes seconds.</p>
 
     <div class="doc-step"><span class="n">1</span><div>
@@ -348,20 +371,23 @@ function render() {
   const path = location.pathname.replace(/\/+$/, "") || "/";
   const params = new URLSearchParams(location.search);
   const main = $("#main");
-  let title = "Watchfaces · Free watch faces for Xiaomi bands and watches";
+  let title = TITLE;
+  // first load of a page tools/prerender.py already wrote: keep its markup (no flash), just wire it up
+  const pre = main.dataset.pre === path && !location.search;
+  main.removeAttribute("data-pre");
   const m = path.match(/^\/face\/([\w-]+)$/);
   if (path === "/") {
     S.cat = CATS().includes(params.get("c")) ? params.get("c") : "All";
     S.q = params.get("q") || "";
-    main.innerHTML = home();
+    if (!pre) main.innerHTML = home();
     bindBrowse();
   } else if (m && faceOf(m[1])) {
     const f = faceOf(m[1]);
-    title = `${f.name} watch face · Watchfaces`;
-    main.innerHTML = facePage(f);
+    title = `${f.name} · Free Xiaomi watch face for Mi Band, Redmi Watch`;
+    if (!pre) main.innerHTML = facePage(f);
     bindFace(f);
-  } else if (path === "/install") { title = "Install a watch face · Watchfaces"; main.innerHTML = installPage(); }
-  else if (path === "/submit") { title = "Submit a watch face · Watchfaces"; main.innerHTML = submitPage(); }
+  } else if (path === "/install") { title = "How to install a watch face on a Mi Band or Xiaomi watch"; if (!pre) main.innerHTML = installPage(); }
+  else if (path === "/submit") { title = "Submit a watch face · Watchfaces"; if (!pre) main.innerHTML = submitPage(); }
   else { title = "Not found · Watchfaces"; main.innerHTML = notFound(); }
   document.title = title;
   $$(".nav a").forEach(a => a.toggleAttribute("aria-current", new URL(a.href).pathname === path && !a.hash));
@@ -390,7 +416,7 @@ function syncQuery() {
 
 document.addEventListener("click", e => {
   const a = e.target.closest("a");
-  if (a?.hasAttribute("download")) return toast(`Downloading <b>${esc(a.getAttribute("href").split("/").pop())}</b>. Open it with Gadgetbridge to install. <a href="/install" data-link>How?</a>`);
+  if (a?.hasAttribute("download")) return countDownload(a.dataset.face), toast(`Downloading <b>${esc(a.getAttribute("href").split("/").pop())}</b>. Open it with Gadgetbridge to install. <a href="/install" data-link>How?</a>`);
   if (a && a.matches("[data-link]") && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
     e.preventDefault(); return go(a.href);
   }
@@ -466,7 +492,8 @@ fetch("/catalog.json").then(r => r.json()).then(c => {
   input.placeholder = `Search ${C.faces.length} faces...`;
   render();
   fetch("/api/likes", { headers: { "x-device": DEVICE } }).then(r => r.ok ? r.json() : Promise.reject()).then(l => {
-    S.likes = { counts: l.counts, mine: new Set(l.mine) };
-    if (S.sort === "likes" && $("#grid")) bindBrowse(); else paintLikes();
+    S.likes = { counts: l.counts, mine: new Set(l.mine) }; S.dl = l.downloads || {};
+    if ((S.sort === "likes" || S.sort === "dl") && $("#grid")) bindBrowse(); else paintLikes();
+    paintCounts();
   }).catch(() => {});
 }).catch(() => { $("#main").innerHTML = `<div class="wrap doc"><h1>Couldn't load the faces</h1><p class="lead">Refresh the page, or email <a href="mailto:${EMAIL}">${EMAIL}</a>.</p></div>`; });

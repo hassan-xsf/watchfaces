@@ -1,0 +1,3 @@
+ALTER TABLE counts ADD COLUMN dl INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS downloads (voter TEXT NOT NULL, face TEXT NOT NULL, at INTEGER NOT NULL, device TEXT, PRIMARY KEY (voter, face));
+CREATE UNIQUE INDEX IF NOT EXISTS downloads_device ON downloads (device, face);

@@ -74,6 +74,7 @@ site/viewer/              runs .face files in the browser (Lua via fengari)
 worker/                   likes API (Cloudflare Worker + D1)
 tools/build_site.py       builds dist/
 tools/capture_anims.py    records the hover clips from the viewer
+tools/prerender.py        static HTML per page, sitemap, robots.txt, llms.txt (run by build_site, needs Playwright)
 ```
 
 The built `.face` files are not in git (about 1 GB for every face on every watch). They are on the

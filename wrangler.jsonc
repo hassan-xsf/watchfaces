@@ -1,0 +1,7 @@
+// Static site on Cloudflare Workers. Deploy: python tools/build_site.py && npx wrangler deploy
+{
+  "name": "watchfaces",
+  "compatibility_date": "2026-06-01",
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
+  "routes": [{ "pattern": "watchfaces.ihassn.com", "custom_domain": true }]
+}

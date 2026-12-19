@@ -1,4 +1,4 @@
-# Builds the static site into dist/ (deploy with: npx wrangler pages deploy dist --project-name watchfaces)
+# Builds the static site into dist/ (deploy with: npx wrangler deploy, see wrangler.jsonc)
 #   site/*                     -> dist/
 #   faces/<id>/preview.png     -> dist/faces/<id>/preview.webp
 #   faces/<id>/*.face          -> dist/faces/<id>/

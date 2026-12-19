@@ -81,7 +81,7 @@ Run the site locally:
 ```bash
 pip install pillow
 python tools/build_site.py          # needs the .face files in faces/<id>/
-npx wrangler pages dev dist         # http://localhost:8788
+npx wrangler dev                    # http://localhost:8787
 ```
 
 ## Problems?
